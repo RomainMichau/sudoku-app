@@ -19,7 +19,7 @@ const saveGame = () => G && store('sudoku.game', G);
 const saveSettings = () => store('sudoku.settings', settings);
 
 /* ---------- state ---------- */
-let sel = -1, pencil = false, lockDigit = 0, hlDigit = 0, hint = null, timerId = null, paused = false;
+let sel = -1, pencil = false, lockDigit = 0, hlDigit = 0, timerId = null, paused = false;
 const cells = [];
 
 /* ---------- helpers ---------- */
@@ -80,16 +80,16 @@ function newGame(diff, daily = null) {
     const seed = daily ? seedOf('daily' + daily) : null;
     const r = S.generate(diff, seed);
     G = { diff, daily, puzzle: r.puzzle, solution: r.solution, values: r.puzzle.map((v) => v || 0),
-      notes: new Array(81).fill(0), mistakes: 0, time: 0, hints: 0, moves: 0, history: [], future: [], done: false };
+      notes: new Array(81).fill(0), mistakes: 0, time: 0, moves: 0, history: [], future: [], done: false };
     if (settings.notesOnStart) fillNotes(false);
     if (!daily) stats[diff].played++;
     saveStats(); saveGame();
-    sel = -1; hlDigit = 0; lockDigit = 0; hint = null; pencil = false; paused = false;
+    sel = -1; hlDigit = 0; lockDigit = 0; pencil = false; paused = false;
     $('#loading').classList.add('hidden');
     show('game'); render();
   }, 30);
 }
-function resumeGame() { sel = -1; hlDigit = 0; lockDigit = 0; hint = null; paused = false; show('game'); render(); }
+function resumeGame() { sel = -1; hlDigit = 0; lockDigit = 0; paused = false; show('game'); render(); }
 
 function startTimer(on) {
   clearInterval(timerId);
@@ -105,12 +105,12 @@ function snapshot() { G.history.push({ v: G.values.slice(), n: G.notes.slice() }
 function undo() {
   if (!G.history.length || G.done) return;
   G.future.push({ v: G.values.slice(), n: G.notes.slice() });
-  const s = G.history.pop(); G.values = s.v; G.notes = s.n; hint = null; saveGame(); render();
+  const s = G.history.pop(); G.values = s.v; G.notes = s.n; saveGame(); render();
 }
 function redo() {
   if (!G.future.length || G.done) return;
   G.history.push({ v: G.values.slice(), n: G.notes.slice() });
-  const s = G.future.pop(); G.values = s.v; G.notes = s.n; hint = null; saveGame(); render();
+  const s = G.future.pop(); G.values = s.v; G.notes = s.n; saveGame(); render();
 }
 
 /* ---------- notes ---------- */
@@ -155,7 +155,7 @@ function place(i, d) {
       }
     }
   }
-  hint = null; hlDigit = 0;
+  hlDigit = 0;
   saveGame(); render(); cells[i].classList.add('pop');
   checkWin();
 }
@@ -163,28 +163,7 @@ function erase() {
   if (G.done || sel < 0 || G.puzzle[sel]) return;
   if (G.values[sel] && G.values[sel] === G.solution[sel]) return;
   if (!G.values[sel] && !G.notes[sel]) return;
-  snapshot(); G.values[sel] = 0; G.notes[sel] = 0; hint = null; saveGame(); render();
-}
-function giveHint() {
-  if (G.done || paused) return;
-  const t = trusted();
-  if (!t.includes(0)) return;
-  if (hint && hint.apply) { // second tap: apply
-    const [i, d] = hint.apply; hint = null;
-    snapshot(); G.values[i] = d; G.notes[i] = 0; G.hints++; G.moves++; sel = i;
-    if (settings.autoClean) cleanStale();
-    saveGame(); render(); checkWin(); return;
-  }
-  const step = S.findStep(t, S.candidatesOf(t), 2);
-  if (step && step.place) {
-    hint = { apply: step.place, cell: step.place[0], rel: step.unit ? step.unit.cells : [] };
-    sel = step.place[0]; setMsg('💡 ' + step.text + ' Tap Hint again to fill it in.');
-  } else {
-    const i = (sel >= 0 && !t[sel] && !G.puzzle[sel]) ? sel : t.indexOf(0);
-    hint = { apply: [i, G.solution[i]], cell: i, rel: [] }; sel = i;
-    setMsg('💡 No simple move found. This cell is ' + G.solution[i] + '. Tap Hint again to fill it in.');
-  }
-  render();
+  snapshot(); G.values[sel] = 0; G.notes[sel] = 0; saveGame(); render();
 }
 function setMsg(t) { $('#msg').textContent = t || ''; }
 
@@ -201,7 +180,7 @@ function checkWin() {
   render();
   setTimeout(() => modal(`<h2>🎉 Solved!</h2><div class="muted">${G.daily ? 'Daily challenge ' + G.daily : G.diff}</div>
     <div><b style="font-size:32px">${fmt(G.time)}</b></div>
-    <div class="muted">${G.mistakes} mistake${G.mistakes === 1 ? '' : 's'} · ${G.hints} hint${G.hints === 1 ? '' : 's'}${!G.daily && st.best === G.time ? ' · 🏆 Best time!' : ''}</div>
+    <div class="muted">${G.mistakes} mistake${G.mistakes === 1 ? '' : 's'}${!G.daily && st.best === G.time ? ' · 🏆 Best time!' : ''}</div>
     ${G.daily ? '' : `<button class="p" data-m="again">New ${G.diff} game</button>`}<button data-m="home">Home</button>`), 500);
 }
 function gameOver() {
@@ -219,7 +198,7 @@ $('#modal').addEventListener('click', (e) => {
   if (m === 'home') show('home');
   if (m === 'again') newGame(G.diff);
   if (m === 'retry') {
-    G.values = G.puzzle.slice(); G.notes.fill(0); G.mistakes = 0; G.time = 0; G.hints = 0; G.moves = 0; G.history = []; G.future = []; G.done = false;
+    G.values = G.puzzle.slice(); G.notes.fill(0); G.mistakes = 0; G.time = 0; G.moves = 0; G.history = []; G.future = []; G.done = false;
     if (!G.daily) stats[G.diff].played++; saveStats(); saveGame(); render();
   }
   if (m === 'confirm-reset') { stats = { easy: emptyDiff(), medium: emptyDiff(), hard: emptyDiff(), expert: emptyDiff(), daily: {} }; saveStats(); renderStats(); }
@@ -253,7 +232,7 @@ function onCell(i) {
     sel = i;
     if (!G.puzzle[i]) { place(i, lockDigit); return; }
   }
-  sel = i; hlDigit = 0; hint = hint && hint.cell === i ? hint : null; buzz(4); render();
+  sel = i; hlDigit = 0; buzz(4); render();
 }
 function onPad(d) {
   if (paused || G.done) return;
@@ -277,8 +256,6 @@ function render() {
     if (i === sel) cls += ' sel';
     if (v && !G.puzzle[i] && ((settings.showErrors && v !== G.solution[i]) || conflicts(i))) cls += ' err';
     else if (v && G.puzzle[i] && conflicts(i)) cls += ' err';
-    if (hint && hint.cell === i) cls += ' hintcell';
-    if (hint && hint.rel.includes(i)) cls += ' hintrel';
     el.className = cls;
     let html = '';
     if (v) html = v;
@@ -307,7 +284,6 @@ function render() {
   $('#undo').disabled = !G.history.length; $('#redo').disabled = !G.future.length;
   $('#overlay').classList.toggle('hidden', !paused);
   $('#overlay').textContent = '⏸ Paused – tap to resume';
-  if (!hint && $('#msg').textContent.startsWith('💡')) setMsg('');
   if (lockDigit) setMsg(`Quick-fill: tap cells to ${pencil ? 'note' : 'place'} ${lockDigit}. Long-press ${lockDigit} to stop.`);
   else if ($('#msg').textContent.startsWith('Quick-fill')) setMsg('');
 }
@@ -315,7 +291,6 @@ function render() {
 /* ---------- buttons ---------- */
 $('#undo').onclick = undo; $('#redo').onclick = redo; $('#erase').onclick = erase;
 $('#pencil').onclick = () => { pencil = !pencil; render(); };
-$('#hint').onclick = giveHint;
 $('#autonotes').onclick = () => { if (!G.done && !paused) fillNotes(true); };
 $('#pause').onclick = () => { paused = !paused; render(); };
 $('#overlay').onclick = () => { paused = false; render(); };
