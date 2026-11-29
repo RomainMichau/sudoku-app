@@ -262,7 +262,7 @@ function render() {
     if (v) html = v;
     else if (G.notes[i]) {
       html = '<div class="notes">';
-      for (let d = 1; d <= 9; d++) html += `<span class="${dig === d && settings.hlSame ? 'hl' : ''}">${G.notes[i] & BIT(d) ? d : ''}</span>`;
+      for (let d = 1; d <= 9; d++) { const has = G.notes[i] & BIT(d); html += `<span class="${has && dig === d && settings.hlSame ? 'hl' : ''}">${has ? d : ''}</span>`; }
       html += '</div>';
     }
     if (el._h !== html) { el.innerHTML = html; el._h = html; }
