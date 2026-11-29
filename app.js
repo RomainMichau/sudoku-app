@@ -99,6 +99,7 @@ function startTimer(on) {
   }, 1000);
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
+addEventListener('pagehide', saveGame);
 
 /* ---------- history ---------- */
 function snapshot() { G.history.push({ v: G.values.slice(), n: G.notes.slice() }); if (G.history.length > 300) G.history.shift(); G.future = []; }
@@ -383,5 +384,5 @@ applyTheme();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
 buildBoard();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
-show('home');
+if (G && !G.done) resumeGame(); else show('home');
 })();
