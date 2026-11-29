@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#1e66f5" id="themeColor">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+<title>Sudoku</title>
+</head>
+<body>
+<div id="app">
+  <!-- HOME -->
+  <section id="home" class="screen">
+    <header class="topbar"><h1>Sudoku</h1>
+      <div><button class="icon" data-nav="stats" aria-label="Stats">📊</button><button class="icon" data-nav="settings" aria-label="Settings">⚙️</button></div></header>
+    <div class="home-body">
+      <button id="resume" class="big primary hidden"></button>
+      <button id="daily" class="big accent"></button>
+      <h3>New game</h3>
+      <div class="diffs">
+        <button class="big" data-new="easy">Easy</button>
+        <button class="big" data-new="medium">Medium</button>
+        <button class="big" data-new="hard">Hard</button>
+        <button class="big" data-new="expert">Expert</button>
+      </div>
+      <div id="homeStats" class="muted"></div>
+    </div>
+  </section>
+
+  <!-- GAME -->
+  <section id="game" class="screen hidden">
+    <header class="topbar">
+      <button class="icon" id="back" aria-label="Back">←</button>
+      <div class="gameinfo"><span id="diffLabel"></span><span id="mistakes"></span></div>
+      <div class="timer"><span id="timer">00:00</span><button class="icon sm" id="pause" aria-label="Pause">⏸</button></div>
+    </header>
+    <div id="boardWrap"><div id="board"></div><div id="overlay" class="hidden"></div></div>
+    <div id="msg" class="msg"></div>
+    <div class="tools">
+      <button id="undo"><i>↶</i>Undo</button>
+      <button id="redo"><i>↷</i>Redo</button>
+      <button id="erase"><i>⌫</i>Erase</button>
+      <button id="pencil"><i>✎</i>Notes <b id="pencilState">OFF</b></button>
+      <button id="hint"><i>💡</i>Hint</button>
+    </div>
+    <button id="autonotes" class="autonotes">✨ Fill all notes</button>
+    <div id="pad" class="pad"></div>
+  </section>
+
+  <!-- STATS -->
+  <section id="stats" class="screen hidden">
+    <header class="topbar"><button class="icon" data-nav="home">←</button><h1>Statistics</h1><span></span></header>
+    <div id="statsBody" class="page"></div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="settings" class="screen hidden">
+    <header class="topbar"><button class="icon" data-nav="home">←</button><h1>Settings</h1><span></span></header>
+    <div id="settingsBody" class="page"></div>
+  </section>
+
+  <div id="modal" class="modal hidden"><div class="card" id="modalCard"></div></div>
+  <div id="loading" class="modal hidden"><div class="card">Generating puzzle…</div></div>
+</div>
+<script src="sudoku.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
