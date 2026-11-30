@@ -331,13 +331,26 @@ const ILL = {
     return svgW(3, 3, f + lines(3, 3, false) + t, 170);
   },
   pointing() {
+    const big = (c, r, t) => `<text class="gn gm g-ok" x="${c * GS + GS / 2}" y="${r * GS + GS / 2 + 3.5}">${t}</text>`;
+    const gone = (c, r, t) => `<text class="gn gm g-bad gs" x="${c * GS + GS / 2}" y="${r * GS + GS / 2 + 3.5}">${t}</text>`;
+    // pointing: the 6 of the box sits on one row -> clear the rest of that row
     let f = '', t = '';
     for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) f += fill(c, r, 'f-peer');
-    for (let c = 3; c < 9; c++) f += fill(c, 1, 'f-bad');
     f += fill(0, 1, 'f-key') + fill(1, 1, 'f-key');
-    t += cand(0, 1, '6', 'g-ok gb') + cand(1, 1, '6', 'g-ok gb');
-    for (let c = 3; c < 9; c++) t += cand(c, 1, '6', 'g-bad') + xmark(c, 1);
-    return svgW(9, 3, f + lines(9, 3, true) + t, 330);
+    for (let c = 3; c < 9; c++) f += fill(c, 1, 'f-bad');
+    t += big(0, 1, 6) + big(1, 1, 6);
+    for (let c = 3; c < 9; c++) t += gone(c, 1, 6);
+    const A = svgW(9, 3, f + lines(9, 3, true) + t, 330);
+    // claiming: the 6 of the row sits in one box -> clear the rest of that box
+    f = ''; t = '';
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) f += fill(c, r, 'f-peer');
+    f += fill(0, 0, 'f-key') + fill(1, 0, 'f-key');
+    for (let r = 1; r < 3; r++) for (let c = 0; c < 3; c++) f += fill(c, r, 'f-bad');
+    t += big(0, 0, 6) + big(1, 0, 6);
+    for (let r = 1; r < 3; r++) for (let c = 0; c < 3; c++) t += gone(c, r, 6);
+    const B = svgW(9, 3, f + lines(9, 3, true) + t, 330);
+    return `<div class="gcap"><b>Pointing</b>: in this box the 6 can only be in the middle row, so it leaves the rest of that row.</div>${A}` +
+      `<div class="gcap"><b>Claiming</b>: in this row the 6 can only be in the first box, so it leaves the rest of that box.</div>${B}`;
   },
   pair() {
     const T = (s, bad) => s.split(' ').map((d) => bad.includes(d) ? `<tspan class="g-bad">${d}</tspan>` : d).join(' ');
@@ -382,7 +395,7 @@ const GUIDE = [
   ['3 · Hidden single', `A digit that fits in only one cell of a row, column or box, even if that cell still has other candidates. Check each unit digit by digit.`,
     'hidden', 'In this box the 4 is a candidate in just one cell, so it goes there.'],
   ['4 · Pointing & claiming', `<b>Pointing:</b> if a digit in a box is confined to one row or column, remove it from the rest of that line. <b>Claiming:</b> if in a row or column a digit can only go in one box, remove it from the other cells of that box. Great for unblocking Hard puzzles.`,
-    'pointing', 'The 6 in this box can only be in the middle row, so it is removed from the rest of that row.'],
+    'pointing', ''],
   ['5 · Naked & hidden pairs', `<b>Naked pair:</b> two cells in a unit with the same two candidates (e.g. 3/7): those digits can be removed from every other cell of the unit. <b>Hidden pair:</b> two digits that fit in only the same two cells of a unit: erase all other candidates from those two cells. Triples work the same way with three cells.`,
     'pair', 'Two cells hold only 3/7, so 3 and 7 are removed (red) from every other cell of the row.'],
   ['6 · X-Wing', `If a digit appears in exactly two cells in each of two rows, and those cells share the same two columns, the digit sits on a diagonal of that rectangle. Remove it from the rest of those two columns (and vice-versa swapping rows and columns).`,
@@ -395,7 +408,7 @@ const GUIDE = [
 ];
 let guideWasPaused = false;
 function openGuide() {
-  $('#guideBody').innerHTML = GUIDE.map(([t, b, k, cap]) => `<div class="card2"><h3>${t}</h3><div class="gtext">${b}</div>${k ? `<div class="gill">${ILL[k]()}<div class="gcap">${cap}</div></div>` : ''}</div>`).join('');
+  $('#guideBody').innerHTML = GUIDE.map(([t, b, k, cap]) => `<div class="card2"><h3>${t}</h3><div class="gtext">${b}</div>${k ? `<div class="gill">${ILL[k]()}${cap ? `<div class="gcap">${cap}</div>` : ''}</div>` : ''}</div>`).join('');
   guideWasPaused = paused; paused = true; if (G) render();
   $('#guide').classList.remove('hidden'); $('#guideBody').scrollTop = 0;
 }
@@ -428,7 +441,8 @@ document.addEventListener('keydown', (e) => {
   else if (e.key === 'a') fillNotes(true);
   else if (e.key.startsWith('Arrow') && sel >= 0) {
     const [dr, dc] = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
-    sel = Math.max(0, Math.min(8, S.rowOf(sel) + dr)) * 9 + Math.max(0, Math.min(8, S.colOf(sel) + dc)); render();
+    e.preventDefault();
+    sel = (((S.rowOf(sel) + dr) % 9) + 9) % 9 * 9 + (((S.colOf(sel) + dc) % 9) + 9) % 9; render();
   }
 });
 
