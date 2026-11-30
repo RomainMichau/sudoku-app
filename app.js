@@ -280,6 +280,7 @@ function render() {
   });
   $('#diffLabel').textContent = G.daily ? `Daily · ${G.diff}` : G.diff;
   $('#mistakes').textContent = `Mistakes ${G.mistakes}${settings.mistakeLimit ? '/3' : ''}`;
+  $('#empties').textContent = `${G.values.filter((v) => !v).length} empty`;
   $('#timer').textContent = fmt(G.time);
   $('.timer').style.visibility = settings.showTimer ? 'visible' : 'hidden';
   $('#pencil').classList.toggle('on', pencil);
@@ -293,21 +294,108 @@ function render() {
 
 
 /* ---------- strategy guide ---------- */
+/* mini illustrations (inline SVG, 20 units per cell) */
+const GS = 20;
+const svgW = (cols, rows, body, w) => `<svg class="gsvg" style="max-width:${w || cols * 36}px" viewBox="0 0 ${cols * GS} ${rows * GS}">${body}</svg>`;
+const fill = (c, r, cls) => `<rect class="${cls}" x="${c * GS}" y="${r * GS}" width="${GS}" height="${GS}"/>`;
+const num = (c, r, t, cls = '') => `<text class="gn ${cls}" x="${c * GS + GS / 2}" y="${r * GS + GS / 2 + 4}">${t}</text>`;
+const cand = (c, r, t, cls = '') => `<text class="gc ${cls}" x="${c * GS + GS / 2}" y="${r * GS + GS / 2 + 2}">${t}</text>`;
+const dot = (c, r, cls) => `<circle class="${cls}" cx="${c * GS + GS / 2}" cy="${r * GS + GS / 2}" r="4.5"/>`;
+const xmark = (c, r) => `<path class="gx" d="M${c * GS + 4} ${r * GS + 4}L${c * GS + GS - 4} ${r * GS + GS - 4}M${c * GS + GS - 4} ${r * GS + 4}L${c * GS + 4} ${r * GS + GS - 4}"/>`;
+function lines(cols, rows, box) {
+  let o = '';
+  for (let i = 0; i <= cols; i++) o += `<line class="${box && i % 3 === 0 ? 'gl2' : 'gl'}" x1="${i * GS}" y1="0" x2="${i * GS}" y2="${rows * GS}"/>`;
+  for (let i = 0; i <= rows; i++) o += `<line class="${box && i % 3 === 0 ? 'gl2' : 'gl'}" x1="0" y1="${i * GS}" x2="${cols * GS}" y2="${i * GS}"/>`;
+  return o;
+}
+const ILL = {
+  scan() {
+    let f = '', t = '';
+    for (const r of [1, 2]) for (let c = 0; c < 9; c++) f += fill(c, r, 'f-peer');
+    for (const c of [0, 1]) for (let r = 0; r < 9; r++) if (r > 2) f += fill(c, r, 'f-peer');
+    f += fill(2, 0, 'f-key');
+    for (const [c, r] of [[5, 1], [0, 5], [1, 7], [8, 2]]) t += num(c, r, 5, 'g-given');
+    t += num(2, 0, 5, 'g-ok');
+    return svgW(9, 9, f + lines(9, 9, true) + t, 300);
+  },
+  naked() {
+    let f = fill(6, 0, 'f-key'), t = '';
+    [1, 2, 3, 4, 5, 6, 7, 8, 9].filter((d) => d !== 7).forEach((d, i) => { const c = i < 6 ? i : i + 1; t += num(c, 0, d, 'g-given'); });
+    t += num(6, 0, 7, 'g-ok');
+    return svgW(9, 1, f + lines(9, 1, true) + t, 330);
+  },
+  hidden() {
+    const m = [['2 6 9', '2 9', '6 9'], ['2 6', '2 4 6', '2 9'], ['6 9', '2 9', '2 6']];
+    let f = fill(1, 1, 'f-key'), t = '';
+    m.forEach((row, r) => row.forEach((s, c) => { t += (r === 1 && c === 1) ? cand(c, r, s.replace('4', '<tspan class="g-ok gb">4</tspan>')) : cand(c, r, s); }));
+    return svgW(3, 3, f + lines(3, 3, false) + t, 170);
+  },
+  pointing() {
+    let f = '', t = '';
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) f += fill(c, r, 'f-peer');
+    for (let c = 3; c < 9; c++) f += fill(c, 1, 'f-bad');
+    f += fill(0, 1, 'f-key') + fill(1, 1, 'f-key');
+    t += cand(0, 1, '6', 'g-ok gb') + cand(1, 1, '6', 'g-ok gb');
+    for (let c = 3; c < 9; c++) t += cand(c, 1, '6', 'g-bad') + xmark(c, 1);
+    return svgW(9, 3, f + lines(9, 3, true) + t, 330);
+  },
+  pair() {
+    const T = (s, bad) => s.split(' ').map((d) => bad.includes(d) ? `<tspan class="g-bad">${d}</tspan>` : d).join(' ');
+    const cs = [['1 3', '3'], ['3 7', ''], ['3 5 7', '37'], ['5 8', ''], ['7 8', '7'], ['3 7', ''], ['1 5', ''], ['5 8', ''], ['1 3', '3']];
+    let f = fill(1, 0, 'f-key') + fill(5, 0, 'f-key'), t = '';
+    cs.forEach(([s, bad], c) => { t += cand(c, 0, (c === 1 || c === 5) ? `<tspan class="g-ok gb">3 7</tspan>` : T(s, bad)); });
+    return svgW(9, 1, f + lines(9, 1, true) + t, 330);
+  },
+  xwing() {
+    let f = '', t = '';
+    for (const c of [2, 7]) for (let r = 0; r < 9; r++) f += fill(c, r, 'f-peer');
+    for (const r of [1, 6]) for (let c = 0; c < 9; c++) f += fill(c, r, 'f-hl');
+    for (const [c, r] of [[2, 1], [7, 1], [2, 6], [7, 6]]) { f += fill(c, r, 'f-key'); t += dot(c, r, 'd-ok'); }
+    for (const [c, r] of [[2, 3], [2, 8], [7, 4], [7, 8]]) t += dot(c, r, 'd-bad') + xmark(c, r);
+    return svgW(9, 9, f + lines(9, 9, true) + t, 300);
+  },
+  xy() {
+    let f = fill(1, 1, 'f-key') + fill(4, 1, 'f-hl') + fill(1, 4, 'f-hl') + fill(4, 4, 'f-bad'), t = '';
+    t += `<path class="ga" d="M${1 * GS + 16} ${1 * GS + 17}L${4 * GS + 4} ${1 * GS + 17}M${1 * GS + 17} ${1 * GS + 16}L${1 * GS + 17} ${4 * GS + 4}"/>`;
+    t += cand(1, 1, '1 2', 'gb') + cand(4, 1, '1 3') + cand(1, 4, '2 3') + cand(4, 4, '3', 'g-bad');
+    t += `<text class="gc" x="${1 * GS + 10}" y="${1 * GS - 2}">pivot</text><text class="gc" x="${4 * GS + 10}" y="${1 * GS - 2}">pincer</text><text class="gc" x="${1 * GS + 10}" y="${5 * GS + 7}">pincer</text>`;
+    return svgW(5, 5.5, f + lines(5, 5, false) + t, 220).replace('viewBox="0 0 100 110"', 'viewBox="0 -4 100 114"');
+  },
+  chain() {
+    const xs = [4, 50, 96, 142], lab = ['7', '2', '9', '4'], cs = ['4 7', '7 2', '2 9', '9 4'];
+    let o = '';
+    xs.forEach((x, i) => {
+      o += `<rect class="${i === 0 ? 'f-key' : 'f-hl'} gb2" x="${x}" y="14" width="38" height="24" rx="4"/>`;
+      o += `<text class="gc" x="${x + 19}" y="29">${cs[i]}</text>`;
+      o += `<text class="gc g-ok gb" x="${x + 19}" y="10">${i === 0 ? 'if ' : ''}${lab[i]}</text>`;
+      if (i < 3) o += `<path class="ga" d="M${x + 39.5} 26L${x + 45.5} 26M${x + 43} 23.5L${x + 45.5} 26L${x + 43} 28.5"/>`;
+    });
+    return svgW(10, 2, o, 340).replace('viewBox="0 0 200 40"', 'viewBox="0 0 188 44"');
+  },
+};
 const GUIDE = [
   ['Start here: the basics', `Every row, column and 3×3 box holds 1–9 exactly once. Tap <b>✨ Fill all notes</b> (or turn on "Fill notes at game start") so each empty cell shows its candidates, then work from the cells and digits with the fewest options.`],
-  ['1 · Scanning', `Pick a digit and look at where it already sits. Every placed copy rules out its row, column and box. In a box, if the digit has only one free cell left, that is its place. Do a full pass for each digit 1–9, then repeat: new numbers unlock new scans. Tip: tap a number on the pad (with no cell selected) to highlight all its copies.`],
-  ['2 · Naked single', `A cell with only one candidate left. Easiest and most common step. Look at the most filled rows, columns and boxes first.`],
-  ['3 · Hidden single', `A digit that fits in only one cell of a row, column or box, even if that cell still has other candidates. Check each unit digit by digit.`],
-  ['4 · Pointing &amp; claiming', `<b>Pointing:</b> if a digit in a box is confined to one row or column, remove it from the rest of that line. <b>Claiming:</b> if in a row or column a digit can only go in one box, remove it from the other cells of that box. Great for unblocking Hard puzzles.`],
-  ['5 · Naked &amp; hidden pairs', `<b>Naked pair:</b> two cells in a unit with the same two candidates (e.g. 3/7): those digits can be removed from every other cell of the unit. <b>Hidden pair:</b> two digits that fit in only the same two cells of a unit: erase all other candidates from those two cells. Triples work the same way with three cells.`],
-  ['6 · X-Wing', `If a digit appears in exactly two cells in each of two rows, and those cells share the same two columns, the digit sits on a diagonal of that rectangle. Remove it from the rest of those two columns (and vice-versa swapping rows and columns).`],
-  ['7 · XY-Wing', `A pivot cell with candidates {A,B} sees two pincer cells {A,C} and {B,C}. Whatever the pivot is, one pincer becomes C, so C can be removed from any cell that sees both pincers.`],
-  ['Master level: chains &amp; trial', `Master puzzles cannot be finished with the techniques above alone. Look for bi-value cells (two candidates) and follow a chain: "if this is A, that must be B, so the next is C…". If a guess leads to a contradiction, the opposite is true. Also look for Swordfish (X-Wing with three lines), XYZ-Wing and coloring on a single digit. Use notes heavily and rely on Undo to back out of a trial.`],
+  ['1 · Scanning', `Pick a digit and look at where it already sits. Every placed copy rules out its row, column and box. In a box, if the digit has only one free cell left, that is its place. Do a full pass for each digit 1–9, then repeat: new numbers unlock new scans. Tip: tap a number on the pad (with no cell selected) to highlight all its copies.`,
+    'scan', 'The four 5s block every cell of the top-left box except one: the 5 goes there.'],
+  ['2 · Naked single', `A cell with only one candidate left. Easiest and most common step. Look at the most filled rows, columns and boxes first.`,
+    'naked', 'Eight digits are already in this row, so the empty cell can only be 7.'],
+  ['3 · Hidden single', `A digit that fits in only one cell of a row, column or box, even if that cell still has other candidates. Check each unit digit by digit.`,
+    'hidden', 'In this box the 4 is a candidate in just one cell, so it goes there.'],
+  ['4 · Pointing & claiming', `<b>Pointing:</b> if a digit in a box is confined to one row or column, remove it from the rest of that line. <b>Claiming:</b> if in a row or column a digit can only go in one box, remove it from the other cells of that box. Great for unblocking Hard puzzles.`,
+    'pointing', 'The 6 in this box can only be in the middle row, so it is removed from the rest of that row.'],
+  ['5 · Naked & hidden pairs', `<b>Naked pair:</b> two cells in a unit with the same two candidates (e.g. 3/7): those digits can be removed from every other cell of the unit. <b>Hidden pair:</b> two digits that fit in only the same two cells of a unit: erase all other candidates from those two cells. Triples work the same way with three cells.`,
+    'pair', 'Two cells hold only 3/7, so 3 and 7 are removed (red) from every other cell of the row.'],
+  ['6 · X-Wing', `If a digit appears in exactly two cells in each of two rows, and those cells share the same two columns, the digit sits on a diagonal of that rectangle. Remove it from the rest of those two columns (and vice-versa swapping rows and columns).`,
+    'xwing', 'The digit forms a rectangle in two rows and two columns, so it is removed (red) from the rest of those columns.'],
+  ['7 · XY-Wing', `A pivot cell with candidates {A,B} sees two pincer cells {A,C} and {B,C}. Whatever the pivot is, one pincer becomes C, so C can be removed from any cell that sees both pincers.`,
+    'xy', 'Pivot 1/2, pincers 1/3 and 2/3: either way a pincer is 3, so 3 leaves the cell that sees both.'],
+  ['Master level: chains & trial', `Master puzzles cannot be finished with the techniques above alone. Look for bi-value cells (two candidates) and follow a chain: "if this is A, that must be B, so the next is C…". If a guess leads to a contradiction, the opposite is true. Also look for Swordfish (X-Wing with three lines), XYZ-Wing and coloring on a single digit. Use notes heavily and rely on Undo to back out of a trial.`,
+    'chain', 'Assuming the first cell is 7 forces 2, then 9, then 4. If that clashes with a peer, the first cell is not 7.'],
   ['Good habits', `• Fill notes first, then keep them clean (auto-remove stale notes is on by default).<br>• Always look for singles before any advanced pattern.<br>• When stuck, switch digit or unit: don't stare at one spot.<br>• Long-press a pad digit for quick-fill: tap many cells to place or note that digit.<br>• If something looks impossible, an earlier number is probably wrong: check for red cells.`],
 ];
 let guideWasPaused = false;
 function openGuide() {
-  $('#guideBody').innerHTML = GUIDE.map(([t, b]) => `<div class="card2"><h3>${t}</h3><div class="gtext">${b}</div></div>`).join('');
+  $('#guideBody').innerHTML = GUIDE.map(([t, b, k, cap]) => `<div class="card2"><h3>${t}</h3><div class="gtext">${b}</div>${k ? `<div class="gill">${ILL[k]()}<div class="gcap">${cap}</div></div>` : ''}</div>`).join('');
   guideWasPaused = paused; paused = true; if (G) render();
   $('#guide').classList.remove('hidden'); $('#guideBody').scrollTop = 0;
 }

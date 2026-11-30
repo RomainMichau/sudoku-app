@@ -83,3 +83,14 @@ select{font:inherit;background:var(--bg);color:var(--text);border:1px solid var(
 #guide{position:absolute;inset:0;z-index:9;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top) 8px env(safe-area-inset-bottom)}
 .gtext{font-size:15px;line-height:1.5}
 .diffs .big.master{grid-column:1/-1;background:linear-gradient(135deg,#7c3aed,#c026d3);color:#fff}
+.gill{margin-top:12px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.gsvg{width:100%;height:auto;display:block;background:var(--surface);border-radius:6px;overflow:visible}
+.gcap{font-size:13px;color:var(--muted);text-align:center}
+.gsvg .f-peer{fill:var(--peer)}.gsvg .f-hl{fill:var(--same)}.gsvg .f-key{fill:var(--sel)}.gsvg .f-bad{fill:var(--errbg)}
+.gsvg .gl{stroke:var(--line);stroke-width:.5}.gsvg .gl2{stroke:var(--line-strong);stroke-width:1.2}.gsvg .gb2{stroke:var(--line-strong);stroke-width:.8}
+.gsvg text{text-anchor:middle;fill:var(--text);user-select:none}
+.gsvg .gn{font-size:12px}.gsvg .gc{font-size:6.5px}.gsvg .gb{font-weight:700}
+.gsvg .g-given{fill:var(--given);font-weight:600}.gsvg .g-ok,.gsvg tspan.g-ok{fill:var(--ok)}.gsvg .g-bad,.gsvg tspan.g-bad{fill:var(--err)}
+.gsvg .d-ok{fill:var(--ok)}.gsvg .d-bad{fill:var(--err);opacity:.55}
+.gsvg .gx{stroke:var(--err);stroke-width:1.6;stroke-linecap:round;fill:none}
+.gsvg .ga{stroke:var(--primary);stroke-width:1.4;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none}
