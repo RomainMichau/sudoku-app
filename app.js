@@ -362,10 +362,20 @@ const ILL = {
   xwing() {
     let f = '', t = '';
     for (const c of [2, 7]) for (let r = 0; r < 9; r++) f += fill(c, r, 'f-peer');
-    for (const r of [1, 6]) for (let c = 0; c < 9; c++) f += fill(c, r, 'f-hl');
-    for (const [c, r] of [[2, 1], [7, 1], [2, 6], [7, 6]]) { f += fill(c, r, 'f-key'); t += dot(c, r, 'd-ok'); }
-    for (const [c, r] of [[2, 3], [2, 8], [7, 4], [7, 8]]) t += dot(c, r, 'd-bad') + xmark(c, r);
-    return svgW(9, 9, f + lines(9, 9, true) + t, 300);
+    for (const [c, r] of [[2, 1], [7, 1], [2, 6], [7, 6]]) { f += fill(c, r, 'f-key'); t += cand(c, r, '6', 'g-ok gb'); }
+    for (const [c, r] of [[2, 3], [2, 8], [7, 4], [7, 8]]) t += cand(c, r, '6', 'g-bad gs');
+    for (const r of [1, 6]) t += `<text class="gc" x="${9 * GS + 2}" y="${r * GS + 12}" style="text-anchor:start">row</text>`;
+    const main = svgW(9, 9, f + lines(9, 9, true) + t, 300);
+    const two = (a, b) => {
+      let g = '', x = '';
+      for (const [c, r] of [[0, 0], [1, 0], [0, 1], [1, 1]]) g += fill(c, r, 'f-hl');
+      for (const [c, r] of [a, b]) { g += fill(c, r, 'f-key'); x += num(c, r, 6, 'g-ok'); }
+      return svgW(2, 2, g + lines(2, 2, false) + x, 90);
+    };
+    return `<div class="gcap">Digit 6. In two rows it fits in only two cells, in the same two columns (green).</div>${main}` +
+      `<div class="gcap">So the 6s must land on one diagonal of the rectangle, either way:</div>` +
+      `<div class="gpair">${two([0, 0], [1, 1])}<span>or</span>${two([1, 0], [0, 1])}</div>` +
+      `<div class="gcap">Both columns get their 6 from the rectangle, so every other 6 in those columns (red) can go.</div>`;
   },
   xy() {
     let f = fill(1, 1, 'f-key') + fill(4, 1, 'f-hl') + fill(1, 4, 'f-hl') + fill(4, 4, 'f-bad'), t = '';
@@ -398,8 +408,8 @@ const GUIDE = [
     'pointing', ''],
   ['5 · Naked & hidden pairs', `<b>Naked pair:</b> two cells in a unit with the same two candidates (e.g. 3/7): those digits can be removed from every other cell of the unit. <b>Hidden pair:</b> two digits that fit in only the same two cells of a unit: erase all other candidates from those two cells. Triples work the same way with three cells.`,
     'pair', 'Two cells hold only 3/7, so 3 and 7 are removed (red) from every other cell of the row.'],
-  ['6 · X-Wing', `If a digit appears in exactly two cells in each of two rows, and those cells share the same two columns, the digit sits on a diagonal of that rectangle. Remove it from the rest of those two columns (and vice-versa swapping rows and columns).`,
-    'xwing', 'The digit forms a rectangle in two rows and two columns, so it is removed (red) from the rest of those columns.'],
+  ['6 · X-Wing', `Pick one digit, say 6.<br>1. Find two rows where the 6 fits in only two cells each, in the <b>same two columns</b>.<br>2. Those four cells form a rectangle.<br>3. The two 6s of those rows must sit on one diagonal of it: top-left + bottom-right, or top-right + bottom-left.<br>4. Either way, each of the two columns gets its 6 from the rectangle, so you can erase the 6 from <b>every other cell</b> of those two columns.<br>Works the same with rows and columns swapped.`,
+    'xwing', ''],
   ['7 · XY-Wing', `A pivot cell with candidates {A,B} sees two pincer cells {A,C} and {B,C}. Whatever the pivot is, one pincer becomes C, so C can be removed from any cell that sees both pincers.`,
     'xy', 'Pivot 1/2, pincers 1/3 and 2/3: either way a pincer is 3, so 3 leaves the cell that sees both.'],
   ['Master level: chains & trial', `Master puzzles cannot be finished with the techniques above alone. Look for bi-value cells (two candidates) and follow a chain: "if this is A, that must be B, so the next is C…". If a guess leads to a contradiction, the opposite is true. Also look for Swordfish (X-Wing with three lines), XYZ-Wing and coloring on a single digit. Use notes heavily and rely on Undo to back out of a trial.`,
