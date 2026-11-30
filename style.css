@@ -79,3 +79,7 @@ select{font:inherit;background:var(--bg);color:var(--text);border:1px solid var(
 .cal span{padding:6px 0;border-radius:8px;background:var(--bg)}.cal span.ok{background:var(--ok);color:#fff}.cal span.today{outline:2px solid var(--primary)}
 @keyframes pop{0%{transform:scale(1)}50%{transform:scale(1.15)}100%{transform:scale(1)}}
 .cell.pop{animation:pop .15s}
+
+#guide{position:absolute;inset:0;z-index:9;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top) 8px env(safe-area-inset-bottom)}
+.gtext{font-size:15px;line-height:1.5}
+.diffs .big.master{grid-column:1/-1;background:linear-gradient(135deg,#7c3aed,#c026d3);color:#fff}

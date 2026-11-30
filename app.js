@@ -12,7 +12,8 @@ const DEFAULTS = { theme: 'auto', hlLines: true, hlSame: true, showErrors: true,
   notesOnStart: false, showTimer: true, vibrate: true, sound: false, hideDone: true };
 let settings = { ...DEFAULTS, ...load('sudoku.settings', {}) };
 const emptyDiff = () => ({ played: 0, won: 0, best: null, total: 0, streak: 0, bestStreak: 0, flawless: 0 });
-let stats = load('sudoku.stats', null) || { easy: emptyDiff(), medium: emptyDiff(), hard: emptyDiff(), expert: emptyDiff(), daily: {} };
+let stats = load('sudoku.stats', null) || { easy: emptyDiff(), medium: emptyDiff(), hard: emptyDiff(), expert: emptyDiff(), master: emptyDiff(), daily: {} };
+for (const k of ['easy','medium','hard','expert','master']) stats[k] = stats[k] || emptyDiff();
 let G = load('sudoku.game', null);           // current game
 const saveStats = () => store('sudoku.stats', stats);
 const saveGame = () => G && store('sudoku.game', G);
@@ -202,7 +203,7 @@ $('#modal').addEventListener('click', (e) => {
     G.values = G.puzzle.slice(); G.notes.fill(0); G.mistakes = 0; G.time = 0; G.moves = 0; G.history = []; G.future = []; G.done = false;
     if (!G.daily) stats[G.diff].played++; saveStats(); saveGame(); render();
   }
-  if (m === 'confirm-reset') { stats = { easy: emptyDiff(), medium: emptyDiff(), hard: emptyDiff(), expert: emptyDiff(), daily: {} }; saveStats(); renderStats(); }
+  if (m === 'confirm-reset') { stats = { easy: emptyDiff(), medium: emptyDiff(), hard: emptyDiff(), expert: emptyDiff(), master: emptyDiff(), daily: {} }; saveStats(); renderStats(); }
 });
 
 /* ---------- board rendering ---------- */
@@ -290,6 +291,32 @@ function render() {
   else if ($('#msg').textContent.startsWith('Quick-fill')) setMsg('');
 }
 
+
+/* ---------- strategy guide ---------- */
+const GUIDE = [
+  ['Start here: the basics', `Every row, column and 3×3 box holds 1–9 exactly once. Tap <b>✨ Fill all notes</b> (or turn on "Fill notes at game start") so each empty cell shows its candidates, then work from the cells and digits with the fewest options.`],
+  ['1 · Scanning', `Pick a digit and look at where it already sits. Every placed copy rules out its row, column and box. In a box, if the digit has only one free cell left, that is its place. Do a full pass for each digit 1–9, then repeat: new numbers unlock new scans. Tip: tap a number on the pad (with no cell selected) to highlight all its copies.`],
+  ['2 · Naked single', `A cell with only one candidate left. Easiest and most common step. Look at the most filled rows, columns and boxes first.`],
+  ['3 · Hidden single', `A digit that fits in only one cell of a row, column or box, even if that cell still has other candidates. Check each unit digit by digit.`],
+  ['4 · Pointing &amp; claiming', `<b>Pointing:</b> if a digit in a box is confined to one row or column, remove it from the rest of that line. <b>Claiming:</b> if in a row or column a digit can only go in one box, remove it from the other cells of that box. Great for unblocking Hard puzzles.`],
+  ['5 · Naked &amp; hidden pairs', `<b>Naked pair:</b> two cells in a unit with the same two candidates (e.g. 3/7): those digits can be removed from every other cell of the unit. <b>Hidden pair:</b> two digits that fit in only the same two cells of a unit: erase all other candidates from those two cells. Triples work the same way with three cells.`],
+  ['6 · X-Wing', `If a digit appears in exactly two cells in each of two rows, and those cells share the same two columns, the digit sits on a diagonal of that rectangle. Remove it from the rest of those two columns (and vice-versa swapping rows and columns).`],
+  ['7 · XY-Wing', `A pivot cell with candidates {A,B} sees two pincer cells {A,C} and {B,C}. Whatever the pivot is, one pincer becomes C, so C can be removed from any cell that sees both pincers.`],
+  ['Master level: chains &amp; trial', `Master puzzles cannot be finished with the techniques above alone. Look for bi-value cells (two candidates) and follow a chain: "if this is A, that must be B, so the next is C…". If a guess leads to a contradiction, the opposite is true. Also look for Swordfish (X-Wing with three lines), XYZ-Wing and coloring on a single digit. Use notes heavily and rely on Undo to back out of a trial.`],
+  ['Good habits', `• Fill notes first, then keep them clean (auto-remove stale notes is on by default).<br>• Always look for singles before any advanced pattern.<br>• When stuck, switch digit or unit: don't stare at one spot.<br>• Long-press a pad digit for quick-fill: tap many cells to place or note that digit.<br>• If something looks impossible, an earlier number is probably wrong: check for red cells.`],
+];
+let guideWasPaused = false;
+function openGuide() {
+  $('#guideBody').innerHTML = GUIDE.map(([t, b]) => `<div class="card2"><h3>${t}</h3><div class="gtext">${b}</div></div>`).join('');
+  guideWasPaused = paused; paused = true; if (G) render();
+  $('#guide').classList.remove('hidden'); $('#guideBody').scrollTop = 0;
+}
+function closeGuide() {
+  $('#guide').classList.add('hidden');
+  paused = guideWasPaused; if (G && !$('#game').classList.contains('hidden')) render();
+}
+$('#guideBtn').onclick = openGuide; $('#guideHome').onclick = openGuide; $('#guideClose').onclick = closeGuide;
+
 /* ---------- buttons ---------- */
 $('#undo').onclick = undo; $('#redo').onclick = redo; $('#erase').onclick = erase;
 $('#pencil').onclick = () => { pencil = !pencil; render(); };
@@ -327,7 +354,7 @@ function renderHome() {
   const won = DIFFS().reduce((a, k) => a + stats[k].won, 0);
   $('#homeStats').textContent = `${won} puzzles solved · ${Object.keys(stats.daily).length} daily trophies 🏆`;
 }
-const DIFFS = () => ['easy', 'medium', 'hard', 'expert'];
+const DIFFS = () => ['easy', 'medium', 'hard', 'expert', 'master'];
 function dailyStreak() {
   let n = 0; const d = new Date();
   if (stats.daily[todayStr()] == null) d.setDate(d.getDate() - 1);

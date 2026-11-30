@@ -239,13 +239,15 @@
   }
 
   /* ---------- generation ---------- */
-  const DIFFS = ['easy', 'medium', 'hard', 'expert'];
+  const DIFFS = ['easy', 'medium', 'hard', 'expert', 'master'];
   // target clue range and accepted logic level
   const SPEC = {
     easy:   { clues: [38, 44], ok: (g) => g.solved && g.level <= 1 },
     medium: { clues: [32, 37], ok: (g) => g.solved && g.level === 2 && g.steps >= 1 },
     hard:   { clues: [28, 33], ok: (g) => g.solved && g.level === 3 },
-    expert: { clues: [22, 28], ok: (g) => g.level >= 4 },
+    expert: { clues: [22, 28], ok: (g) => g.solved && g.level === 4 },
+    // master: beyond every technique the engine knows (needs chains / forcing / trial)
+    master: { clues: [20, 24], ok: (g) => !g.solved },
   };
 
   function carve(solution, target, rng) {
