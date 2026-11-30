@@ -275,6 +275,7 @@ function render() {
     b.querySelector('small').textContent = left > 0 ? left : '';
     b.classList.toggle('done', settings.hideDone && left <= 0);
     b.classList.toggle('lock', lockDigit === d);
+    b.classList.toggle('noted', pencil && sel >= 0 && !G.values[sel] && !!(G.notes[sel] & BIT(d)));
   });
   $('#diffLabel').textContent = G.daily ? `Daily · ${G.diff}` : G.diff;
   $('#mistakes').textContent = `Mistakes ${G.mistakes}${settings.mistakeLimit ? '/3' : ''}`;
